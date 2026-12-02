@@ -1,7 +1,7 @@
 import { runBars } from './vendor/makefun-bars.ts';
 
 const symbol = 'CBBTC';
-const lookback = 60;
+const lookback = 30;
 const closes: number[] = [];
 let peakEquity = 0n;
 let halted = false;
@@ -44,9 +44,9 @@ await runBars({
     if (!bar || halted || state.warmingUp || history.length < lookback) return [];
 
     const close = Number(bar.c);
-    if (close <= Math.max(...history.slice(-3))) return [];
+    if (close <= Math.max(...history.slice(-2))) return [];
     const ordered = history.sort((a, b) => a - b);
-    const median = (ordered[29] + ordered[30]) / 2;
+    const median = (ordered[14] + ordered[15]) / 2;
     const weight = state.equity * 100n <= peakEquity * 85n ? 35n : 70n;
     const spend = state.equity * weight / 100n;
     if (spend > state.cash || spend < BigInt(state.hello.fees.min_notional_quote_units)) return [];
