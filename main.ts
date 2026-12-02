@@ -55,7 +55,7 @@ await runBars({
     if (impact === null) return [];
     const { fee_bps, slippage_bps } = state.hello.fees;
     const costBps = Math.max(26, 2 * (fee_bps + slippage_bps + Number(impact) + 1));
-    if ((median / close - 1) * 10_000 < 2 * costBps) return [];
+    if ((median / close - 1) * 10_000 < 1.2 * costBps) return [];
     target = median;
     return [{ side: 'buy', symbol, notional_quote_units: spend, max_slippage_bps: 100 }];
   },
