@@ -1,3 +1,14 @@
+/*
+ * Trade CBBTC rebounds toward the median of the previous 30 closes. Buy only
+ * after the close clears both preceding closes and the move back to the median
+ * offers at least 1.2 times the estimated round-trip cost (floored at 26 bps).
+ * Size each entry at 70% of equity, or 35% at a drawdown of 15% or more.
+ * Require enough cash, the minimum order value, and usable depth to price impact.
+ * Once filled, sell at a close at or above the original median, a close 2% or
+ * more below the fill, or after 120 batches. At 20% drawdown from peak equity,
+ * seek a full exit and halt new entries for the rest of the run. Each order
+ * carries a 100 bps slippage limit.
+ */
 import { runBars } from './vendor/makefun-bars.ts';
 
 const symbol = 'CBBTC';
@@ -9,6 +20,7 @@ let exitPending = false;
 let target = 0;
 let entryPrice = 0;
 let entrySeq = 0;
+let lastExitSeq = -Infinity;
 
 await runBars({
   onHello(state) {
@@ -18,6 +30,9 @@ await runBars({
     if (state.equity > peakEquity) peakEquity = state.equity;
     if (state.equity * 100n <= peakEquity * 80n) halted = true;
     for (const fill of batch.fills) {
+      if (fill.symbol === symbol && fill.side === 'sell' && fill.status === 'filled') {
+        lastExitSeq = batch.seq;
+      }
       if (fill.side === 'buy' && fill.status === 'filled') {
         entryPrice = Number(fill.price);
         entrySeq = batch.seq;
@@ -41,6 +56,7 @@ await runBars({
       return [];
     }
     exitPending = false;
+    if (batch.seq - lastExitSeq <= 1) return [];
     if (!bar || halted || state.warmingUp || history.length < lookback) return [];
 
     const close = Number(bar.c);
